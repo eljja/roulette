@@ -160,3 +160,153 @@ test('VideoRecorder handles unsupported MediaRecorder safely and detects support
   const canvasStub = {} as any; // No captureStream
   assert.doesNotThrow(() => new VideoRecorder(canvasStub));
 });
+
+test('stages includes two new comeback maps with valid geometry and EN/KO translations', async () => {
+  const { stages } = await import('../src/data/maps');
+  const { Translations } = await import('../src/data/languages');
+
+  assert.equal(stages.length, 6, 'Expected 6 total maps (4 original + 2 new)');
+
+  const newTitles = ['Chaos Pinball', 'Clockwork Gauntlet'] as const;
+  for (const title of newTitles) {
+    const stage = stages.find((s) => s.title === title);
+    assert.ok(stage, `Missing stage "${title}"`);
+    assert.ok(stage.goalY > 80, `${title}: goalY should be > 80`);
+    assert.ok(stage.zoomY < stage.goalY && stage.zoomY > stage.goalY - 12, `${title}: zoomY should sit just above goalY`);
+    assert.ok(Array.isArray(stage.entities) && stage.entities.length >= 25, `${title}: expected rich entity layout`);
+
+    // Must roundtrip cleanly as plain JSON (for map editor & URL sharing)
+    const cloned = JSON.parse(JSON.stringify(stage));
+    assert.equal(cloned.entities.length, stage.entities.length);
+
+    // Translations in both en and ko
+    assert.ok((Translations.en as Record<string, string>)[title], `Missing EN translation for ${title}`);
+    assert.ok((Translations.ko as Record<string, string>)[title], `Missing KO translation for ${title}`);
+
+    // All entities stay within minimap horizontal bounds [0, 26]
+    for (const ent of stage.entities) {
+      if (ent.shape.type === 'polyline') {
+        for (const [px] of ent.shape.points) {
+          const wx = ent.position.x + px;
+          assert.ok(wx >= 0 && wx <= 26, `${title}: polyline point x=${wx} outside minimap [0, 26]`);
+        }
+      } else {
+        assert.ok(ent.position.x >= 0 && ent.position.x <= 26, `${title}: entity x=${ent.position.x} outside [0, 26]`);
+      }
+    }
+  }
+});
+
+test('new comeback maps complete cleanly with zero stuck/OOB marbles and frequent lead changes', async () => {
+  const fs = await import('node:fs');
+  const { default: Box2DFactory } = await import('box2d-wasm');
+  const { stages } = await import('../src/data/maps');
+  const { Box2dPhysics } = await import('../src/physics-box2d');
+  const { STUCK_DELAY } = await import('../src/data/constants');
+
+  const wasmBinary = fs.readFileSync(
+    new URL('../node_modules/box2d-wasm/dist/umd/Box2D.simd.wasm', import.meta.url)
+  );
+  const b2 = await Box2DFactory({ wasmBinary } as any);
+
+  class NodePhysics extends Box2dPhysics {
+    async init(): Promise<void> {
+      const self = this as any;
+      self.Box2D = b2;
+      self.gravity = new self.Box2D.b2Vec2(0, 10);
+      self.world = new self.Box2D.b2World(self.gravity);
+    }
+  }
+
+  function seedRandom(seed: number) {
+    let a = seed >>> 0;
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const origRandom = Math.random;
+  try {
+    for (const title of ['Chaos Pinball', 'Clockwork Gauntlet']) {
+      const stage = stages.find((s) => s.title === title);
+      assert.ok(stage, `Missing stage "${title}"`);
+
+      for (const n of [12, 30]) {
+        seedRandom(42 + n);
+        const p = new NodePhysics();
+        await p.init();
+        p.createStage(stage);
+
+        const maxLine = Math.ceil(n / 10);
+        const lineDelta = -Math.max(0, Math.ceil(maxLine - 5));
+        for (let order = 0; order < n; order++) {
+          const line = Math.floor(order / 10);
+          p.createMarble(order, 10.25 + (order % 10) * 0.6, maxLine - line + lineDelta);
+        }
+        p.start();
+
+        const alive = new Set<number>([...Array(n).keys()]);
+        const last = new Map<number, { x: number; y: number }>();
+        const stuckMs = new Map<number, number>();
+        let outOfBounds = 0;
+        let currentLeader = -1;
+        let leadChanges = 0;
+        let t = 0;
+        const stepSec = 0.01;
+        const maxSec = 180;
+
+        while (alive.size > 0 && t < maxSec) {
+          p.step(stepSec);
+          t += stepSec;
+          let bestId = -1;
+          let bestY = -Infinity;
+
+          for (const id of alive) {
+            const pos = p.getMarblePosition(id);
+            const prev = last.get(id);
+            if (prev) {
+              const lenSq = (pos.x - prev.x) ** 2 + (pos.y - prev.y) ** 2;
+              if (lenSq < 0.00001) {
+                const acc = (stuckMs.get(id) ?? 0) + 10;
+                if (acc > STUCK_DELAY) {
+                  p.shakeMarble(id);
+                  stuckMs.set(id, 0);
+                } else {
+                  stuckMs.set(id, acc);
+                }
+              } else {
+                stuckMs.set(id, 0);
+              }
+            }
+            last.set(id, { x: pos.x, y: pos.y });
+            if (pos.x < 0 || pos.x > 26 || pos.y < -310) outOfBounds++;
+            if (pos.y > bestY && pos.y > 10) {
+              bestY = pos.y;
+              bestId = id;
+            }
+            if (pos.y > stage.goalY) {
+              alive.delete(id);
+              p.removeMarble(id);
+            }
+          }
+
+          if (bestId !== -1 && bestId !== currentLeader) {
+            if (currentLeader !== -1) leadChanges++;
+            currentLeader = bestId;
+          }
+        }
+
+        p.destroy();
+        assert.equal(alive.size, 0, `${title} (n=${n}): ${alive.size} marbles did not finish within ${maxSec}s`);
+        assert.equal(outOfBounds, 0, `${title} (n=${n}): ${outOfBounds} out-of-bounds ticks detected`);
+        assert.ok(leadChanges >= 5, `${title} (n=${n}): expected >= 5 lead changes, got ${leadChanges}`);
+      }
+    }
+  } finally {
+    Math.random = origRandom;
+  }
+});

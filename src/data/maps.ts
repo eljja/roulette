@@ -1,4 +1,5 @@
 import type { MapEntity } from '../types/MapEntity.type';
+import { newStages } from './newStages';
 
 export type AdBoard = {
   x: number;
@@ -2998,4 +2999,5 @@ export const stages: StageDef[] = [
       },
     ],
   },
+  ...newStages,
 ];
