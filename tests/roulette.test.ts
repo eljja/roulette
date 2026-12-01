@@ -161,13 +161,13 @@ test('VideoRecorder handles unsupported MediaRecorder safely and detects support
   assert.doesNotThrow(() => new VideoRecorder(canvasStub));
 });
 
-test('stages includes two new comeback maps with valid geometry and EN/KO translations', async () => {
+test('stages includes four new comeback maps with valid geometry and EN/KO translations', async () => {
   const { stages } = await import('../src/data/maps');
   const { Translations } = await import('../src/data/languages');
 
-  assert.equal(stages.length, 6, 'Expected 6 total maps (4 original + 2 new)');
+  assert.equal(stages.length, 8, 'Expected 8 total maps (4 original + 4 new)');
 
-  const newTitles = ['Chaos Pinball', 'Clockwork Gauntlet'] as const;
+  const newTitles = ['Chaos Pinball', 'Clockwork Gauntlet', 'Volcano Eruption', 'Cyber Vortex'] as const;
   for (const title of newTitles) {
     const stage = stages.find((s) => s.title === title);
     assert.ok(stage, `Missing stage "${title}"`);
@@ -231,7 +231,7 @@ test('new comeback maps complete cleanly with zero stuck/OOB marbles and frequen
 
   const origRandom = Math.random;
   try {
-    for (const title of ['Chaos Pinball', 'Clockwork Gauntlet']) {
+    for (const title of ['Chaos Pinball', 'Clockwork Gauntlet', 'Volcano Eruption', 'Cyber Vortex']) {
       const stage = stages.find((s) => s.title === title);
       assert.ok(stage, `Missing stage "${title}"`);
 

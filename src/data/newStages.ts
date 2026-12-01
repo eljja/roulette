@@ -97,6 +97,28 @@ function gearCross(
   ];
 }
 
+/** 6날 회전 터빈 생성 */
+function turbineSix(
+  x: number,
+  y: number,
+  radius: number,
+  angularVelocity: number,
+  color: string,
+  bloomColor = color,
+  thickness = 0.17
+): MapEntity[] {
+  return [0, 60, 120].map((rotation) =>
+    box(x, y, radius, thickness, {
+      type: 'kinematic',
+      rotation,
+      angularVelocity,
+      restitution: 0.3,
+      color,
+      bloomColor,
+    })
+  );
+}
+
 /**
  * Map 5: Chaos Pinball (카오스 핀볼)
  * - 고반발 네온 범퍼 다이아몬드 + 파괴 크리스탈 브레이크 + 트윈 핀볼 플리퍼 + 3갈래 급행로 + 클라이맥스 핀볼 역전 포켓
@@ -566,4 +588,368 @@ function buildClockworkGauntlet(): StageDef {
   };
 }
 
-export const newStages: StageDef[] = [buildChaosPinball(), buildClockworkGauntlet()];
+/**
+ * Map 7: Volcano Eruption (화산 대폭발)
+ * - 용암 간헐천 고반발 분출 + 6날 마그마 쌍둥이 터빈 + 비대칭 쌍둥이 용암 동굴 + 대폭발 마그마 코어 피니시
+ */
+function buildVolcanoEruption(): StageDef {
+  const ROCK = '#ff6b35';
+  const ROCK_BLOOM = '#ff3b00';
+  const MAGMA = '#ff1e56';
+  const MAGMA_BLOOM = '#ff0040';
+  const CRUST = '#ffbe0b';
+  const CRUST_BLOOM = '#ff9500';
+  const TURBINE = '#ff5400';
+  const TURBINE_BLOOM = '#ff2a00';
+  const CRYSTAL = '#c77dff';
+  const CRYSTAL_BLOOM = '#9d4edd';
+
+  const entities: MapEntity[] = [
+    // 좌측 외벽 (화산 칼데라 실루엣 + 일체형 암벽 범프)
+    polyline(
+      [
+        [16.75, -300],
+        [9.25, -300],
+        [9.25, 8],
+        [2.4, 16],
+        [2.0, 34],
+        [4.5, 37.5],
+        [2.0, 41],
+        [2.0, 58],
+        [5.4, 66],
+        [5.4, 88],
+        [2.2, 95],
+        [2.2, 121],
+        [5.4, 129],
+        [5.4, 139],
+        [11.3, 145],
+        [11.3, 150],
+      ],
+      ROCK,
+      ROCK_BLOOM
+    ),
+    // 우측 외벽 (완전 대칭)
+    polyline(
+      [
+        [16.75, -300],
+        [16.75, 8],
+        [23.6, 16],
+        [24.0, 34],
+        [21.5, 37.5],
+        [24.0, 41],
+        [24.0, 58],
+        [20.6, 66],
+        [20.6, 88],
+        [23.8, 95],
+        [23.8, 121],
+        [20.6, 129],
+        [20.6, 139],
+        [14.7, 145],
+        [14.7, 150],
+      ],
+      ROCK,
+      ROCK_BLOOM
+    ),
+
+    // === Zone 1: 칼데라 분화구 진입 (y: 11 ~ 24) ===
+    ...turbineSix(13.0, 14.5, 2.6, 2.3, TURBINE, TURBINE_BLOOM),
+    ...[5.4, 7.6, 9.8, 12.0, 14.0, 16.2, 18.4, 20.6].map((tx) =>
+      box(tx, 20.5, 0.85, 0.22, { life: 1, restitution: 0.4, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+
+    // === Zone 2: 마그마 간헐천 분출 필드 (y: 25 ~ 59) ===
+    bumper(7.5, 28.5, 1.05, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(18.5, 28.5, 1.05, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(13.0, 34.2, 1.25, 2.2, MAGMA, MAGMA_BLOOM),
+    // 깨지는 흑요석 지각 아치 (간헐천에 튕겨 오른 구슬이 위아래로 부수며 돌파)
+    ...[6.4, 8.2, 10.0, 11.8, 14.2, 16.0, 17.8, 19.6].map((tx) =>
+      box(tx, 39.2, 0.72, 0.22, { life: 1, restitution: 0.45, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+    // 하부 간헐천 + 중앙 분출 스피너
+    bumper(6.8, 46.5, 1.0, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(19.2, 46.5, 1.0, 2.2, MAGMA, MAGMA_BLOOM),
+    box(13.0, 46.5, 1.85, 0.18, {
+      type: 'kinematic',
+      angularVelocity: -2.8,
+      restitution: 0.5,
+      color: TURBINE,
+      bloomColor: TURBINE_BLOOM,
+    }),
+    bumper(10.2, 52.5, 0.95, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(15.8, 52.5, 0.95, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(5.2, 55.2, 0.5, 0.85, CRYSTAL, CRYSTAL_BLOOM),
+    bumper(20.8, 55.2, 0.5, 0.85, CRYSTAL, CRYSTAL_BLOOM),
+
+    // === Zone 3: 6날 쌍둥이 마그마 터빈 & 현무암 지각 (y: 62 ~ 91) ===
+    // 안쪽 날이 위로 퍼 올리는 역회전 6날 쌍둥이 터빈
+    ...turbineSix(9.4, 71.0, 2.7, -2.4, TURBINE, TURBINE_BLOOM),
+    ...turbineSix(16.6, 71.0, 2.7, 2.4, TURBINE, TURBINE_BLOOM),
+    // 전폭 파괴 현무암 지각층
+    ...[6.8, 8.5, 10.2, 11.9, 14.1, 15.8, 17.5, 19.2].map((tx) =>
+      box(tx, 78.6, 0.72, 0.24, { life: 1, restitution: 0.35, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+    // 중앙 6날 코어 로터
+    ...turbineSix(13.0, 84.8, 2.8, 2.6, MAGMA, MAGMA_BLOOM),
+
+    // === Zone 4: 비대칭 쌍둥이 용암 동굴 & 정면 충돌구 (y: 94 ~ 124) ===
+    polyline(
+      [
+        [11.8, 97.5],
+        [13.0, 95.0],
+        [14.2, 97.5],
+      ],
+      ROCK,
+      ROCK_BLOOM
+    ),
+    polyline(
+      [
+        [13.0, 95.3],
+        [13.0, 113.5],
+      ],
+      ROCK,
+      ROCK_BLOOM
+    ),
+    // 좌측 동굴: 바운시 지그재그 마그마 범퍼 + 회전 플레어
+    bumper(6.8, 101.2, 0.85, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(9.4, 106.8, 0.75, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(6.4, 112.0, 0.85, 2.2, MAGMA, MAGMA_BLOOM),
+    ...gearCross(7.6, 117.6, 1.85, 2.5, TURBINE, TURBINE_BLOOM, 0.18),
+
+    // 우측 동굴: 3단 파괴 흑요석 봉인 + 역회전 플레어
+    ...[15.2, 17.4, 19.6, 21.6].map((tx) =>
+      box(tx, 100.5, 0.82, 0.22, { life: 1, restitution: 0.4, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+    ...[15.2, 17.4, 19.6, 21.6].map((tx) =>
+      box(tx, 106.0, 0.82, 0.22, { life: 1, restitution: 0.4, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+    ...[15.2, 17.4, 19.6, 21.6].map((tx) =>
+      box(tx, 111.5, 0.82, 0.22, { life: 1, restitution: 0.4, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+    ...gearCross(18.4, 117.6, 1.85, -2.5, TURBINE, TURBINE_BLOOM, 0.18),
+
+    // 양 동굴 정면 충돌 중앙 분출구
+    bumper(13.0, 120.2, 1.0, 2.2, MAGMA, MAGMA_BLOOM),
+
+    // === Zone 5: 대폭발 마그마 코어 피니시 (y: 126 ~ 148, zoomY=143) ===
+    // 선두 압축 용암 봉인층
+    ...[6.6, 8.4, 10.2, 12.0, 14.0, 15.8, 17.6, 19.4].map((tx) =>
+      box(tx, 126.8, 0.74, 0.22, { life: 1, restitution: 0.35, color: CRUST, bloomColor: CRUST_BLOOM })
+    ),
+    // 트리플 마그마 코어 분출구
+    bumper(8.8, 131.2, 0.8, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(17.2, 131.2, 0.8, 2.2, MAGMA, MAGMA_BLOOM),
+    bumper(13.0, 133.4, 0.95, 2.2, MAGMA, MAGMA_BLOOM),
+    // 막판 역전 트윈 분출 플리퍼
+    box(9.2, 137.4, 1.48, 0.2, {
+      type: 'kinematic',
+      angularVelocity: -2.9,
+      restitution: 0.5,
+      color: TURBINE,
+      bloomColor: TURBINE_BLOOM,
+    }),
+    box(16.8, 137.4, 1.48, 0.2, {
+      type: 'kinematic',
+      angularVelocity: 2.9,
+      restitution: 0.5,
+      color: TURBINE,
+      bloomColor: TURBINE_BLOOM,
+    }),
+    // 슬로우모션(zoomY=143) 직전 최종 분화구 회전 게이트 & 리본
+    box(13.0, 141.0, 2.15, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.3,
+      restitution: 0.5,
+      color: CRYSTAL,
+      bloomColor: CRYSTAL_BLOOM,
+    }),
+    box(11.9, 143.8, 0.48, 0.16, { life: 1, restitution: 0.3, color: CRUST, bloomColor: CRUST_BLOOM }),
+    box(14.1, 143.8, 0.48, 0.16, { life: 1, restitution: 0.3, color: CRUST, bloomColor: CRUST_BLOOM }),
+  ];
+
+  return {
+    title: 'Volcano Eruption',
+    goalY: 148,
+    zoomY: 143,
+    adBoards: [{ x: 13.0, y: 144.8, w: 6, h: 1.4 }],
+    entities,
+  };
+}
+
+/**
+ * Map 8: Cyber Vortex (사이버 볼텍스)
+ * - 3단 네온 방화벽 돌파 + 4중 6날 사이버 소용돌이 + 벌집 파칭코 파괴 매트릭스 + 이중 나선 슬라롬 + 5단 사이버 룰렛 피니시
+ */
+function buildCyberVortex(): StageDef {
+  const WALL = '#00f5d4';
+  const WALL_BLOOM = '#00bbf9';
+  const VORTEX_A = '#9b5de5';
+  const VORTEX_B = '#00bbf9';
+  const FW_PINK = '#f15bb5';
+  const FW_YELLOW = '#fee440';
+  const HYPER = '#00ff87';
+  const PIN = '#38bdf8';
+
+  const firewallRow = (baseY: number, color: string): MapEntity[] =>
+    [5.8, 7.6, 9.4, 11.2, 13.0, 14.8, 16.6, 18.4, 20.2].map((tx) => {
+      const dist = Math.abs(tx - 13.0);
+      const y = baseY + (7.2 - dist) * 0.2;
+      const rot = tx < 13.0 ? 11 : tx > 13.0 ? -11 : 0;
+      return box(tx, y, 0.72, 0.22, { life: 1, rotation: rot, restitution: 0.35, color });
+    });
+
+  const honeycombEntities: MapEntity[] = [];
+  const oddYs = [71.0, 84.0, 97.0];
+  const evenYs = [77.5, 90.5];
+  for (const ry of oddYs) {
+    [6.2, 9.6, 13.0, 16.4, 19.8].forEach((px, idx) => {
+      const isHyper = idx === 2 || (ry === 84.0 && (idx === 1 || idx === 3));
+      honeycombEntities.push(bumper(px, ry, 0.52, isHyper ? 2.2 : 0.85, isHyper ? HYPER : PIN));
+    });
+    for (const bx of [7.9, 11.3, 14.7, 18.1]) {
+      honeycombEntities.push(box(bx, ry, 0.72, 0.2, { life: 1, restitution: 0.35, color: FW_PINK }));
+    }
+  }
+  for (const ry of evenYs) {
+    [7.9, 11.3, 14.7, 18.1].forEach((px, idx) => {
+      const isHyper = idx === 1 || idx === 2;
+      honeycombEntities.push(bumper(px, ry, 0.52, isHyper ? 2.2 : 0.85, isHyper ? HYPER : PIN));
+    });
+    for (const bx of [5.8, 9.6, 13.0, 16.4, 20.2]) {
+      honeycombEntities.push(box(bx, ry, 0.72, 0.2, { life: 1, restitution: 0.35, color: FW_YELLOW }));
+    }
+  }
+
+  const entities: MapEntity[] = [
+    // 좌측 외벽 (팔각 사이버 도관 실루엣)
+    polyline(
+      [
+        [16.75, -300],
+        [9.25, -300],
+        [9.25, 8],
+        [2.4, 16],
+        [2.0, 62],
+        [3.6, 68],
+        [3.6, 102],
+        [6.2, 109],
+        [6.2, 132],
+        [4.8, 138],
+        [4.8, 150],
+        [11.3, 157],
+        [11.3, 162],
+      ],
+      WALL,
+      WALL_BLOOM
+    ),
+    // 우측 외벽 (완전 대칭)
+    polyline(
+      [
+        [16.75, -300],
+        [16.75, 8],
+        [23.6, 16],
+        [24.0, 62],
+        [22.4, 68],
+        [22.4, 102],
+        [19.8, 109],
+        [19.8, 132],
+        [21.2, 138],
+        [21.2, 150],
+        [14.7, 157],
+        [14.7, 162],
+      ],
+      WALL,
+      WALL_BLOOM
+    ),
+
+    // === Zone 1: 3단 네온 V-방화벽 돌파 (y: 12 ~ 25) ===
+    ...firewallRow(13.2, FW_PINK),
+    ...firewallRow(17.4, FW_YELLOW),
+    ...firewallRow(21.6, FW_PINK),
+
+    // === Zone 2: 쿼드 6날 사이버 볼텍스 소용돌이 (y: 28 ~ 64) ===
+    ...turbineSix(13.0, 31.2, 2.9, 2.5, VORTEX_A),
+    ...turbineSix(7.2, 43.2, 3.35, -2.1, VORTEX_B),
+    ...turbineSix(18.8, 43.2, 3.35, 2.1, VORTEX_B),
+    bumper(13.0, 43.2, 0.85, 2.2, HYPER),
+    ...turbineSix(13.0, 55.6, 3.1, -2.6, VORTEX_A),
+    ...gearCross(5.6, 56.8, 1.85, 2.5, VORTEX_B, VORTEX_B, 0.18),
+    ...gearCross(20.4, 56.8, 1.85, -2.5, VORTEX_B, VORTEX_B, 0.18),
+
+    // === Zone 3: 벌집 파칭코 & 파괴 방화벽 매트릭스 (y: 68 ~ 102) ===
+    ...honeycombEntities,
+
+    // === Zone 4: 이중 나선(Dual Helix) 고속 슬라롬 (y: 106 ~ 133) ===
+    box(13.0, 111.5, 2.8, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.6,
+      restitution: 0.45,
+      color: VORTEX_A,
+    }),
+    bumper(8.6, 115.5, 0.65, 2.2, HYPER),
+    bumper(17.4, 115.5, 0.65, 2.2, HYPER),
+    box(13.0, 119.5, 2.8, 0.18, {
+      type: 'kinematic',
+      angularVelocity: -2.8,
+      restitution: 0.45,
+      color: VORTEX_B,
+    }),
+    bumper(8.6, 123.5, 0.65, 2.2, HYPER),
+    bumper(17.4, 123.5, 0.65, 2.2, HYPER),
+    box(13.0, 127.5, 2.8, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.6,
+      restitution: 0.45,
+      color: VORTEX_A,
+    }),
+
+    // === Zone 5: 사이버 룰렛 피니시 (y: 136 ~ 160, zoomY=155) ===
+    // 전폭 레이저 방화벽 (선두 그룹 압축)
+    ...[6.4, 8.0, 9.6, 11.3, 13.0, 14.7, 16.4, 18.0, 19.6].map((tx, idx) =>
+      box(tx, 137.2, 0.68, 0.22, {
+        life: 1,
+        restitution: 0.35,
+        color: idx % 2 === 0 ? FW_PINK : FW_YELLOW,
+      })
+    ),
+    // 3각 하이퍼 범퍼 트라이앵글
+    bumper(8.8, 142.2, 0.85, 2.2, HYPER),
+    bumper(17.2, 142.2, 0.85, 2.2, HYPER),
+    bumper(13.0, 146.0, 0.95, 2.2, HYPER),
+    // 트윈 워프 플리퍼 게이트
+    box(9.0, 150.2, 1.5, 0.2, {
+      type: 'kinematic',
+      angularVelocity: -2.9,
+      restitution: 0.5,
+      color: VORTEX_B,
+    }),
+    box(17.0, 150.2, 1.5, 0.2, {
+      type: 'kinematic',
+      angularVelocity: 2.9,
+      restitution: 0.5,
+      color: VORTEX_B,
+    }),
+    // 슬로우모션(zoomY=155) 직전 최종 사이버 게이트 & 홀로그램 리본
+    box(13.0, 153.8, 2.1, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.4,
+      restitution: 0.5,
+      color: VORTEX_A,
+    }),
+    box(11.9, 156.6, 0.48, 0.16, { life: 1, restitution: 0.3, color: FW_PINK }),
+    box(14.1, 156.6, 0.48, 0.16, { life: 1, restitution: 0.3, color: FW_YELLOW }),
+  ];
+
+  return {
+    title: 'Cyber Vortex',
+    goalY: 160,
+    zoomY: 155,
+    adBoards: [{ x: 13.0, y: 157.0, w: 6, h: 1.4 }],
+    entities,
+  };
+}
+
+export const newStages: StageDef[] = [
+  buildChaosPinball(),
+  buildClockworkGauntlet(),
+  buildVolcanoEruption(),
+  buildCyberVortex(),
+];

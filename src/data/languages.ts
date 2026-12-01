@@ -17,6 +17,8 @@ export const Translations = {
     'Yoru ni Kakeru': 'Into The Night (by item4)',
     'Chaos Pinball': 'Chaos Pinball',
     'Clockwork Gauntlet': 'Clockwork Gauntlet',
+    'Volcano Eruption': 'Volcano Eruption',
+    'Cyber Vortex': 'Cyber Vortex',
     'Shake!': 'Shake!',
     'Input names separated by commas or line feed here': 'Input names separated by commas or line feed here',
     'This program is freeware and may be used freely anywhere, including in broadcasts and videos.':
@@ -43,6 +45,8 @@ export const Translations = {
     'Yoru ni Kakeru': '밤을 달리다 (by item4)',
     'Chaos Pinball': '카오스 핀볼',
     'Clockwork Gauntlet': '역전의 시계탑',
+    'Volcano Eruption': '화산 대폭발',
+    'Cyber Vortex': '사이버 볼텍스',
     'Shake!': '흔들기!',
     'Input names separated by commas or line feed here': '이름들을 쉼표나 엔터로 구분해서 넣어주세요',
     'This program is freeware and may be used freely anywhere, including in broadcasts and videos.':
