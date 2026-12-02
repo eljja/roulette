@@ -167,7 +167,7 @@ test('stages includes four new comeback maps with valid geometry and EN/KO trans
 
   assert.equal(stages.length, 8, 'Expected 8 total maps (4 original + 4 new)');
 
-  const newTitles = ['Chaos Pinball', 'Clockwork Gauntlet', 'Volcano Eruption', 'Cyber Vortex'] as const;
+  const newTitles = ['Chaos Pinball', 'Cyber Vortex', 'Serpent Slide', 'Lotto Tumbler'] as const;
   for (const title of newTitles) {
     const stage = stages.find((s) => s.title === title);
     assert.ok(stage, `Missing stage "${title}"`);
@@ -231,7 +231,7 @@ test('new comeback maps complete cleanly with zero stuck/OOB marbles and frequen
 
   const origRandom = Math.random;
   try {
-    for (const title of ['Chaos Pinball', 'Clockwork Gauntlet', 'Volcano Eruption', 'Cyber Vortex']) {
+    for (const title of ['Chaos Pinball', 'Cyber Vortex', 'Serpent Slide', 'Lotto Tumbler']) {
       const stage = stages.find((s) => s.title === title);
       assert.ok(stage, `Missing stage "${title}"`);
 
