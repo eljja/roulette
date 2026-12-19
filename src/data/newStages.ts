@@ -521,9 +521,13 @@ function buildCyberVortex(): StageDef {
 
 /**
  * Map 7: Serpent Slide (대협곡 슬라이드)
- * - 좌우로 크게 요동치는 초대형 S자 봅슬레이 활강 코스!
- * - 슬라이드 바닥 중간에 숨겨진 '지름길 워프 구멍(Shortcut Drop)'으로 후발 주자가 한 번에 반 바퀴 추월!
- * - 헤어핀 급커브 추월전 & 마지막 쌍방향 점프대 공중 충돌 피니시!
+ * - 구간마다 기믹이 확 바뀌는 어드벤처 협곡 슬라이드!
+ *   1) 물결 봅슬레이 & 킥 휠 턴
+ *   2) 부서지는 현수교 & 트윈 교란 패들
+ *   3) 급류 폭포 파칭코 + 6날 수차 + 바위 분기점
+ *   4) 더블 숏컷 고속 슬라이드 & 슬라롬 게이트
+ *   5) 브레이크 댐 & 역주행 스쿠프 턴
+ *   6) 쌍방향 스키점프 공중 충돌 + 소용돌이 터빈 + 트윈 플리퍼 피니시
  */
 function buildSerpentSlide(): StageDef {
   const RAIL = '#22d3ee';
@@ -534,63 +538,25 @@ function buildSerpentSlide(): StageDef {
   const HATCH_BLOOM = '#eab308';
   const APEX = '#a3e635';
   const APEX_BLOOM = '#84cc16';
-
-  /** 경사진 슬라이드 중간에 지름길 드롭 구멍 + 파괴 해치 + 점프 범프를 생성하는 헬퍼 */
-  const slideWithShortcut = (dir: 'R' | 'L', topY: number, gapCenterX: number, gapWidth: number): MapEntity[] => {
-    const slope = 0.4; // 약 21.8도 고속 활강 경사
-    const xStart = dir === 'R' ? 1.6 : 24.4;
-    const xEnd = dir === 'R' ? 20.0 : 6.0;
-    const yAt = (x: number) => Number((topY + Math.abs(x - xStart) * slope).toFixed(2));
-    const sign = dir === 'R' ? 1 : -1;
-    const gapStart = gapCenterX - (sign * gapWidth) / 2;
-    const gapEnd = gapCenterX + (sign * gapWidth) / 2;
-    const rot = dir === 'R' ? 21.8 : -21.8;
-
-    return [
-      // 전반부 활강 레일
-      polyline(
-        [
-          [xStart, yAt(xStart)],
-          [gapStart, yAt(gapStart)],
-        ],
-        RAIL,
-        RAIL_BLOOM,
-        0.18
-      ),
-      // 구멍 상공 공중 튕김 핀 (레일과 1.9 단위 이상 이격 -> 절대 끼이지 않고 고속 구슬만 교란!)
-      bumper(gapCenterX, yAt(gapCenterX) - 2.1, 0.36, 0.9, CORAL, CORAL_BLOOM),
-      // 지름길 파괴 해치 (한 번 열리면 뒤따르는 구슬들이 직하 추월!)
-      box(gapCenterX, yAt(gapCenterX), gapWidth * 0.42, 0.16, {
-        life: 1,
-        rotation: rot,
-        restitution: 0.3,
-        color: HATCH,
-        bloomColor: HATCH_BLOOM,
-      }),
-      // 후반부 활강 레일
-      polyline(
-        [
-          [gapEnd, yAt(gapEnd)],
-          [xEnd, yAt(xEnd)],
-        ],
-        RAIL,
-        RAIL_BLOOM,
-        0.18
-      ),
-    ];
-  };
+  const AMETHYST = '#c084fc';
+  const AMETHYST_BLOOM = '#a855f7';
+  const RAPID = '#fb923c';
+  const RAPID_BLOOM = '#f97316';
 
   const entities: MapEntity[] = [
-    // 밀폐 외벽 캐니언 (x: 1.6 ~ 24.4)
+    // 밀폐 외벽 캐니언 (x: 1.6 ~ 24.4, y: -300 ~ 150)
     polyline(
       [
         [16.75, -300],
         [9.25, -300],
         [9.25, 8],
-        [1.6, 14.5],
-        [1.6, 127],
-        [11.3, 142],
-        [11.3, 148],
+        [1.6, 14.2],
+        [1.6, 48.0],
+        [2.6, 54.0],
+        [1.6, 62.0],
+        [1.6, 128.0],
+        [11.3, 143.5],
+        [11.3, 150.0],
       ],
       RAIL,
       RAIL_BLOOM,
@@ -600,197 +566,306 @@ function buildSerpentSlide(): StageDef {
       [
         [16.75, -300],
         [16.75, 8],
-        [24.4, 14.5],
-        [24.4, 127],
-        [14.7, 142],
-        [14.7, 148],
+        [24.4, 14.2],
+        [24.4, 48.0],
+        [23.4, 54.0],
+        [24.4, 62.0],
+        [24.4, 128.0],
+        [14.7, 143.5],
+        [14.7, 150.0],
       ],
       RAIL,
       RAIL_BLOOM,
       0.2
     ),
 
-    // === Slide 1 (좌 -> 우 활강, y: 15.5 ~ 23) ===
-    ...slideWithShortcut('R', 15.5, 13.0, 2.2),
-    // 우측 헤어핀 턴 1 (과속 선두는 튕겨 나가고 인코스 추월!)
-    bumper(22.1, 25.4, 0.72, 2.2, CORAL, CORAL_BLOOM),
-    box(20.6, 28.4, 1.45, 0.18, {
-      type: 'kinematic',
-      angularVelocity: 2.5,
-      restitution: 0.45,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-
-    // === Slide 2 (우 -> 좌 활강, y: 29.8 ~ 37.2) ===
-    ...slideWithShortcut('L', 29.8, 12.6, 2.3),
-    // 슬라이드 위 시케인 교란 바 (지름길로 밀어넣거나 추월 유발)
-    box(16.8, 30.8, 1.15, 0.16, {
-      type: 'kinematic',
-      angularVelocity: -2.2,
-      restitution: 0.4,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-    // 좌측 헤어핀 턴 2
-    bumper(3.9, 39.8, 0.72, 2.2, CORAL, CORAL_BLOOM),
-    box(5.4, 42.8, 1.45, 0.18, {
-      type: 'kinematic',
-      angularVelocity: -2.5,
-      restitution: 0.45,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-
-    // === Slide 3 (좌 -> 우 고속 더블 숏컷 활강, y: 44.2 ~ 51.6) ===
-    polyline(
-      [
-        [1.6, 44.2],
-        [8.4, 46.92],
-      ],
-      RAIL,
-      RAIL_BLOOM,
-      0.18
-    ),
-    box(9.5, 47.36, 0.9, 0.16, { life: 1, rotation: 21.8, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
-    polyline(
-      [
-        [10.6, 47.8],
-        [14.8, 49.48],
-      ],
-      RAIL,
-      RAIL_BLOOM,
-      0.18
-    ),
-    box(15.9, 49.92, 0.9, 0.16, { life: 1, rotation: 21.8, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
-    polyline(
-      [
-        [17.0, 50.36],
-        [20.0, 51.56],
-      ],
-      RAIL,
-      RAIL_BLOOM,
-      0.18
-    ),
-    bumper(12.8, 47.2, 0.52, 2.2, CORAL, CORAL_BLOOM),
-    // 우측 헤어핀 턴 3
-    bumper(22.1, 54.4, 0.72, 2.2, CORAL, CORAL_BLOOM),
-    box(20.6, 57.4, 1.45, 0.18, {
+    // === Zone 1: 물결 봅슬레이 & 4날 킥 휠 헤어핀 (좌 -> 우, y: 14.5 ~ 29) ===
+    // 입구 고속 분배 스피너 (초반부터 좌우·중앙 산개)
+    box(13.0, 11.8, 2.0, 0.17, {
       type: 'kinematic',
       angularVelocity: 2.6,
       restitution: 0.45,
       color: APEX,
       bloomColor: APEX_BLOOM,
     }),
-
-    // === Slide 4 (우 -> 좌 활강, y: 58.8 ~ 66.2) ===
-    ...slideWithShortcut('L', 58.8, 13.4, 2.3),
-    bumper(18.2, 59.6, 0.45, 0.85, CORAL, CORAL_BLOOM),
-    // 좌측 헤어핀 턴 4
-    bumper(3.9, 68.8, 0.72, 2.2, CORAL, CORAL_BLOOM),
-    box(5.4, 71.8, 1.45, 0.18, {
-      type: 'kinematic',
-      angularVelocity: -2.6,
-      restitution: 0.45,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-
-    // === Slide 5 (좌 -> 우 활강, y: 73.2 ~ 80.6) ===
-    ...slideWithShortcut('R', 73.2, 12.8, 2.3),
-    box(8.8, 74.2, 1.15, 0.16, {
-      type: 'kinematic',
-      angularVelocity: 2.3,
-      restitution: 0.4,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-    // 우측 헤어핀 턴 5
-    bumper(22.1, 83.2, 0.72, 2.2, CORAL, CORAL_BLOOM),
-    box(20.6, 86.2, 1.45, 0.18, {
-      type: 'kinematic',
-      angularVelocity: 2.7,
-      restitution: 0.45,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-
-    // === Slide 6 (우 -> 좌 마지막 협곡 활강, y: 87.6 ~ 95.0) ===
-    ...slideWithShortcut('L', 87.6, 13.2, 2.4),
-    // 좌측 헤어핀 턴 6
-    bumper(3.9, 97.6, 0.72, 2.2, CORAL, CORAL_BLOOM),
-    box(5.4, 100.6, 1.45, 0.18, {
-      type: 'kinematic',
-      angularVelocity: -2.7,
-      restitution: 0.45,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-
-    // === Finale: 쌍방향 협곡 점프대 & 공중 정면충돌 피니시 (y: 105 ~ 146, zoomY=141) ===
-    // 좌->중앙 고속 점프대 (본선 코스) vs 우->중앙 고속 점프대 (지름길 직하 코스)
+    // 물결형 전반부 슬라이드 레일
     polyline(
       [
-        [1.6, 106.5],
-        [10.2, 112.0],
+        [1.6, 15.2],
+        [5.2, 16.5],
+        [7.4, 18.2],
+        [10.8, 18.9],
       ],
       RAIL,
       RAIL_BLOOM,
-      0.22
+      0.2
     ),
+    // 1번 숏컷 파괴 해치 + 상공 바운스 크리스탈
+    box(12.2, 19.6, 1.0, 0.18, { life: 1, rotation: 22, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    bumper(12.2, 16.9, 0.46, 2.2, AMETHYST, AMETHYST_BLOOM),
+    // 후반부 가속 램프 (완만 -> 급경사 2단 다운힐 -> 끼임 0!)
     polyline(
       [
-        [24.4, 106.5],
-        [15.8, 112.0],
+        [13.6, 20.3],
+        [16.8, 21.2],
+        [20.0, 23.0],
       ],
       RAIL,
       RAIL_BLOOM,
-      0.22
+      0.24
     ),
-    // 점프대 중앙 파괴 리본 (첫 점프 주자 감속 -> 뒤이어 날아오는 구슬과 공중 충돌!)
-    box(11.6, 113.0, 0.65, 0.18, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
-    box(13.0, 113.0, 0.65, 0.18, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
-    box(14.4, 113.0, 0.65, 0.18, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    // 우측 헤어핀 턴: 고반발 코너 바위 + 4날 회전 킥 휠 + 사이드 범퍼
+    bumper(22.4, 21.6, 0.72, 2.2, CORAL, CORAL_BLOOM),
+    bumper(22.5, 25.4, 0.56, 2.2, AMETHYST, AMETHYST_BLOOM),
+    ...gearCross(19.6, 27.6, 1.95, 2.7, RAPID, RAPID_BLOOM, 0.17),
 
-    // 협곡 급류 바운스 바위 + 막판 대역전 급류 플리퍼 & 스피너
-    bumper(8.6, 119.5, 0.9, 2.2, CORAL, CORAL_BLOOM),
-    bumper(17.4, 119.5, 0.9, 2.2, CORAL, CORAL_BLOOM),
-    bumper(13.0, 123.5, 0.95, 2.2, CORAL, CORAL_BLOOM),
-    // 전폭 급류 브레이크 해치 (선두 감속 -> 후발 합류)
-    ...[6.8, 8.6, 10.4, 12.2, 13.8, 15.6, 17.4, 19.2].map((tx) =>
-      box(tx, 127.0, 0.72, 0.2, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM })
+    // === Zone 2: 부서지는 현수교 & 트윈 교란 패들 (우 -> 좌, y: 30 ~ 45) ===
+    polyline(
+      [
+        [24.4, 30.8],
+        [18.6, 33.1],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.2
     ),
-    box(9.0, 131.5, 1.55, 0.2, {
+    // 현수교 구간: 부서지는 널빤지 5칸 (앞선 주자가 무너뜨리면 뒷주자는 직하 추월!)
+    box(16.9, 33.8, 0.72, 0.18, { life: 1, rotation: 21, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(14.9, 34.6, 0.72, 0.18, { life: 1, rotation: 21, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(12.9, 35.4, 0.72, 0.18, { life: 1, rotation: 21, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(10.9, 36.2, 0.72, 0.18, { life: 1, rotation: 21, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(8.9, 37.0, 0.72, 0.18, { life: 1, rotation: 21, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    // 현수교 위 교란 트윈 패들 (역회전으로 다리 위 구슬을 공중으로 튕김)
+    box(16.4, 31.2, 1.15, 0.16, {
       type: 'kinematic',
       angularVelocity: -2.8,
-      restitution: 0.5,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-    box(17.0, 131.5, 1.55, 0.2, {
-      type: 'kinematic',
-      angularVelocity: 2.8,
-      restitution: 0.5,
-      color: APEX,
-      bloomColor: APEX_BLOOM,
-    }),
-    // 슬로우모션 직전 최종 라스트 턴 바
-    box(13.0, 136.8, 2.1, 0.18, {
-      type: 'kinematic',
-      angularVelocity: 2.3,
       restitution: 0.48,
       color: APEX,
       bloomColor: APEX_BLOOM,
     }),
-    box(11.9, 140.2, 0.48, 0.15, { life: 1, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
-    box(14.1, 140.2, 0.48, 0.15, { life: 1, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(10.6, 33.5, 1.15, 0.16, {
+      type: 'kinematic',
+      angularVelocity: 2.8,
+      restitution: 0.48,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    // 현수교 하단 고반발 바위 (무너진 구슬들이 옆으로 튀며 난투)
+    bumper(13.0, 39.2, 0.68, 2.2, CORAL, CORAL_BLOOM),
+    // 좌측 교각 레일 + 헤어핀 범퍼 포켓
+    polyline(
+      [
+        [7.4, 37.6],
+        [4.8, 38.7],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.2
+    ),
+    bumper(3.4, 41.2, 0.75, 2.2, CORAL, CORAL_BLOOM),
+    ...gearCross(6.2, 43.4, 1.95, -2.7, RAPID, RAPID_BLOOM, 0.17),
+
+    // === Zone 3: 급류 폭포 파칭코 & 6날 협곡 수차 (중앙 아레나, y: 47 ~ 69) ===
+    // 양측 급경사 유입 가이드 (협곡 폭포로 일제히 쏟아짐)
+    polyline(
+      [
+        [1.6, 47.6],
+        [7.8, 50.8],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.2
+    ),
+    polyline(
+      [
+        [24.4, 47.6],
+        [18.2, 50.8],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.2
+    ),
+    // 파칭코 급류 핀 (상단 5핀 + 좌우 바운스 크리스탈)
+    bumper(6.4, 54.4, 0.5, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(9.8, 54.8, 0.44, 0.9, HATCH, HATCH_BLOOM),
+    bumper(13.0, 53.8, 0.62, 2.2, CORAL, CORAL_BLOOM),
+    bumper(16.2, 54.8, 0.44, 0.9, HATCH, HATCH_BLOOM),
+    bumper(19.6, 54.4, 0.5, 2.2, AMETHYST, AMETHYST_BLOOM),
+    // 폭포 한가운데 6날 협곡 수차 (물보라처럼 사방으로 튕겨 올려 혼전 유발!)
+    ...turbineSix(13.0, 61.2, 3.05, 2.35, RAPID, RAPID_BLOOM, 0.17),
+    // 좌우 보조 회전 패들 (수차에서 튕겨 나온 구슬을 재투입)
+    box(5.6, 61.2, 1.55, 0.17, {
+      type: 'kinematic',
+      angularVelocity: -2.9,
+      restitution: 0.48,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    box(20.4, 61.2, 1.55, 0.17, {
+      type: 'kinematic',
+      angularVelocity: 2.9,
+      restitution: 0.48,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    // 폭포 바닥 분기 바위 + 파괴 봉인층
+    bumper(8.6, 67.2, 0.62, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(17.4, 67.2, 0.62, 2.2, AMETHYST, AMETHYST_BLOOM),
+    box(11.4, 67.4, 0.72, 0.19, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(13.0, 67.4, 0.72, 0.19, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(14.6, 67.4, 0.72, 0.19, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+
+    // === Zone 4: 더블 숏컷 고속 슬라이드 & 슬라롬 게이트 (좌 -> 우, y: 71 ~ 86) ===
+    polyline(
+      [
+        [1.6, 71.2],
+        [7.4, 73.6],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.18
+    ),
+    box(8.8, 74.18, 0.9, 0.17, { life: 1, rotation: 22.5, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    polyline(
+      [
+        [10.2, 74.76],
+        [14.8, 76.66],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.18
+    ),
+    box(16.2, 77.24, 0.9, 0.17, { life: 1, rotation: 22.5, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    polyline(
+      [
+        [17.6, 77.82],
+        [20.2, 78.9],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.18
+    ),
+    // 슬라이드 위 슬라롬 장애물 (크리스탈 범퍼 + 회전 바)
+    bumper(12.2, 73.2, 0.56, 2.2, AMETHYST, AMETHYST_BLOOM),
+    box(15.6, 74.4, 1.1, 0.16, {
+      type: 'kinematic',
+      angularVelocity: 2.8,
+      restitution: 0.45,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    // 우측 미니 핀볼 헤어핀 턴
+    bumper(22.4, 80.6, 0.72, 2.2, CORAL, CORAL_BLOOM),
+    bumper(19.0, 82.8, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    ...gearCross(21.2, 84.8, 1.75, -2.9, RAPID, RAPID_BLOOM, 0.17),
+
+    // === Zone 5: 톱니 봅슬레이 & 브레이크 댐 + 역류 스쿠프 (우 -> 좌, y: 87 ~ 105) ===
+    // 2단 변속 물결 레일 (전 구간 하향 경사로 정체 없이 통통 튀며 가속!)
+    polyline(
+      [
+        [24.4, 87.2],
+        [20.8, 88.9],
+        [18.8, 89.4],
+        [15.6, 91.0],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.24
+    ),
+    // 중앙 브레이크 댐 (선두가 먼저 막혀 깨는 사이 뒷주자 대거 추월!)
+    box(13.8, 91.5, 0.82, 0.2, { life: 1, rotation: -20, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(12.0, 92.2, 0.82, 0.2, { life: 1, rotation: -20, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    bumper(13.0, 89.0, 0.52, 2.2, CORAL, CORAL_BLOOM),
+    polyline(
+      [
+        [10.2, 92.9],
+        [6.4, 94.6],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.22
+    ),
+    // 우->좌 슬라이드 위 가속 바운스 바위
+    bumper(17.8, 95.8, 0.6, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(13.0, 97.6, 0.65, 2.2, CORAL, CORAL_BLOOM),
+    // 좌측 역류 스쿠프 4날 휠 (앞선 구슬을 다시 위로 퍼 올려 마지막 점프대 대혼전!)
+    ...gearCross(5.2, 99.6, 2.25, -2.5, RAPID, RAPID_BLOOM, 0.18),
+    bumper(3.2, 95.6, 0.55, 2.2, CORAL, CORAL_BLOOM),
+    // 중앙 하단 가로지르는 2차 브레이크 바
+    ...[8.6, 10.6, 15.4, 17.4].map((tx) =>
+      box(tx, 102.6, 0.72, 0.2, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM })
+    ),
+
+    // === Zone 6: 쌍방향 고속 점프대 공중 충돌 & 협곡 소용돌이 피니시 (y: 106 ~ 148, zoomY=143) ===
+    // 좌->중앙 & 우->중앙 2단 급경사 램프 (전 구간 하향 경사로 정체 0!)
+    polyline(
+      [
+        [1.6, 106.2],
+        [6.8, 109.6],
+        [10.0, 110.6],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.28
+    ),
+    polyline(
+      [
+        [24.4, 106.2],
+        [19.2, 109.6],
+        [16.0, 110.6],
+      ],
+      RAIL,
+      RAIL_BLOOM,
+      0.28
+    ),
+    // 공중 정면충돌 크리스탈 리본 + 중앙 메가 범퍼
+    box(11.6, 110.8, 0.6, 0.18, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(13.0, 110.8, 0.6, 0.18, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(14.4, 110.8, 0.6, 0.18, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM }),
+    bumper(13.0, 114.8, 0.95, 2.2, CORAL, CORAL_BLOOM),
+    // 협곡 소용돌이 6날 터빈 + 양옆 급류 바위
+    bumper(6.8, 118.4, 0.8, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(19.2, 118.4, 0.8, 2.2, AMETHYST, AMETHYST_BLOOM),
+    ...turbineSix(13.0, 122.4, 2.75, -2.6, RAPID, RAPID_BLOOM, 0.17),
+    // 전폭 급류 브레이크 해치 (선두 압축 -> 막판 대역전 기회!)
+    ...[6.4, 8.2, 10.0, 11.6, 13.0, 14.4, 16.0, 17.8, 19.6].map((tx) =>
+      box(tx, 128.4, 0.72, 0.22, { life: 1, restitution: 0.35, color: HATCH, bloomColor: HATCH_BLOOM })
+    ),
+    // 막판 역전 상향 스윕 트윈 플리퍼 + 잭팟 리바운드 범퍼 트라이앵글
+    box(8.8, 133.2, 1.75, 0.2, {
+      type: 'kinematic',
+      angularVelocity: -3.0,
+      restitution: 0.52,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    box(17.2, 133.2, 1.75, 0.2, {
+      type: 'kinematic',
+      angularVelocity: 3.0,
+      restitution: 0.52,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    bumper(13.0, 135.2, 0.85, 2.2, CORAL, CORAL_BLOOM),
+    bumper(9.6, 138.0, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(16.4, 138.0, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    // 슬로우모션(zoomY=143) 직전 라스트 턴 게이트 & 피니시 리본
+    box(13.0, 139.6, 2.25, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.5,
+      restitution: 0.5,
+      color: APEX,
+      bloomColor: APEX_BLOOM,
+    }),
+    box(11.9, 142.2, 0.48, 0.15, { life: 1, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
+    box(14.1, 142.2, 0.48, 0.15, { life: 1, restitution: 0.3, color: HATCH, bloomColor: HATCH_BLOOM }),
   ];
 
   return {
     title: 'Serpent Slide',
-    goalY: 146,
-    zoomY: 141,
-    adBoards: [{ x: 13.0, y: 142.5, w: 6, h: 1.4 }],
+    goalY: 148,
+    zoomY: 143,
+    adBoards: [{ x: 13.0, y: 144.8, w: 6, h: 1.4 }],
     entities,
   };
 }
