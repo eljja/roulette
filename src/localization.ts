@@ -42,7 +42,8 @@ function setLocale(newLocale: string) {
 
 document.addEventListener('DOMContentLoaded', () => {
   console.log('localization loaded');
-  const browserLocale = getBrowserLocale();
+  const forcedLocale = document.documentElement.dataset.forceLocale;
+  const browserLocale = forcedLocale || getBrowserLocale();
   console.log('detected locale: ', browserLocale);
   setLocale(browserLocale);
 });
