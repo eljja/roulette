@@ -872,8 +872,8 @@ function buildSerpentSlide(): StageDef {
 
 /**
  * Map 8: Lotto Tumbler (로또 추첨기)
- * - 거대한 원형 유리 로또 드럼 3단 구성! (상단 로또통 -> 쌍둥이 세탁기 미니 드럼 -> 최종 대박 로또통)
- * - 구슬들이 둥근 드럼 벽을 타고 위로 퍼 올려지며 공중에서 섞이다가 좁은 추첨 노즐로 하나씩 튕겨 나오는 독보적 구조!
+ * - 거대한 원형 유리 로또 드럼 3단 + 네온 티켓 캐스케이드 + 잭팟 슬롯 릴 + VIP 트윈 플리퍼 피니시!
+ * - 드럼 벽을 타고 천장까지 퍼 올려지는 역주행 로또 스쿠프와 좁은 추첨 노즐로 끝까지 결과를 알 수 없는 대역전 머신!
  */
 function buildLottoTumbler(): StageDef {
   const GLASS = '#e0f2fe';
@@ -884,31 +884,41 @@ function buildLottoTumbler(): StageDef {
   const LOTTO_RED_BLOOM = '#fb7185';
   const TICKET = '#34d399';
   const TICKET_BLOOM = '#10b981';
+  const AMETHYST = '#c084fc';
+  const AMETHYST_BLOOM = '#a855f7';
+  const MAGENTA = '#f472b6';
+  const MAGENTA_BLOOM = '#ec4899';
 
-  // 좌측 연속 외벽 (원형 유리 드럼 1 -> 좌측 미니 드럼 -> 최종 대형 로또 드럼(85% 구간 직격!) -> 추첨 노즐)
+  // 좌측 연속 외벽 (Drum 1 -> 티켓 캐스케이드 -> 좌측 미니 드럼 -> 잭팟 슬롯 챔버 -> Grand Drum 3 -> VIP 피니시)
   const leftOuter: [number, number][] = [
     [16.75, -300],
     [9.25, -300],
     [9.25, 8],
     [9.25, 17.0],
-    ...arcPoints(13.0, 26.5, 10.2, 248, 101, 18),
-    ...arcPoints(7.2, 62.0, 5.6, 230, 82, 14),
-    [8.95, 82.0],
-    [8.95, 102.0],
-    ...arcPoints(13.0, 112.0, 10.8, 248, 97, 18),
-    [8.0, 128.0],
-    [11.3, 136.5],
-    [11.3, 142.0],
+    ...arcPoints(13.0, 26.5, 10.2, 248, 102, 18),
+    [8.2, 43.0],
+    [3.8, 52.0],
+    ...arcPoints(7.2, 63.0, 5.6, 232, 84, 14),
+    [8.2, 74.0],
+    [3.6, 82.0],
+    [3.6, 98.0],
+    [8.8, 105.5],
+    [8.8, 109.5],
+    ...arcPoints(13.0, 118.5, 10.8, 248, 97, 18),
+    [7.2, 134.5],
+    [7.2, 149.0],
+    [11.3, 156.5],
+    [11.3, 162.5],
   ];
-  const rightOuter = mirrorPoints(leftOuter.slice(1)); // top cap([16.75,-300]) 중복 제외
+  const rightOuter = mirrorPoints(leftOuter.slice(1));
 
-  // 쌍둥이 미니 드럼 사이를 가르는 중앙 유리 아일랜드 (좌/우 미니 드럼 내벽 일체형)
+  // 쌍둥이 미니 드럼 사이를 가르는 중앙 유리 아일랜드
   const centerIsland: [number, number][] = [
-    [13.0, 43.0],
-    ...arcPoints(7.2, 62.0, 5.6, -48, 44, 10),
-    [13.0, 70.5],
-    ...arcPoints(18.8, 62.0, 5.6, 136, 228, 10),
-    [13.0, 43.0],
+    [13.0, 49.0],
+    ...arcPoints(7.2, 63.0, 5.6, -48, 44, 10),
+    [13.0, 72.0],
+    ...arcPoints(18.8, 63.0, 5.6, 136, 228, 10),
+    [13.0, 49.0],
   ];
 
   const entities: MapEntity[] = [
@@ -916,82 +926,150 @@ function buildLottoTumbler(): StageDef {
     polyline(rightOuter, GLASS, GLASS_BLOOM, 0.28),
     polyline(centerIsland, GLASS, GLASS_BLOOM, 0.28),
 
-    // === Drum 1: 상단 로또 추첨통 (center: 13, 26.5, r: 10.2) ===
-    box(13.0, 26.5, 8.9, 0.24, {
-      type: 'kinematic',
-      rotation: 0,
-      angularVelocity: 1.45,
-      restitution: 0.35,
-      color: GOLD,
-      bloomColor: GOLD_BLOOM,
-    }),
-    box(13.0, 26.5, 5.2, 0.22, {
-      type: 'kinematic',
-      rotation: 90,
-      angularVelocity: 1.45,
-      restitution: 0.35,
-      color: GOLD,
-      bloomColor: GOLD_BLOOM,
-    }),
-    // 드럼 1 내부 4점 교반 범퍼
-    bumper(8.0, 21.5, 0.58, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(18.0, 21.5, 0.58, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(8.8, 31.8, 0.48, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(17.2, 31.8, 0.48, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    // === Drum 1: 1차 골든 추첨통 (center: 13, 26.5, r: 10.2) ===
+    // 6날 골든 로또 스쿠프로 업그레이드!
+    ...turbineSix(13.0, 26.5, 8.85, 1.85, GOLD, GOLD_BLOOM, 0.22),
+    // 드럼 1 내부 6점 주얼 범퍼 링
+    bumper(7.6, 21.8, 0.58, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(18.4, 21.8, 0.58, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(6.2, 27.0, 0.48, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(19.8, 27.0, 0.48, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(8.8, 32.0, 0.52, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(17.2, 32.0, 0.52, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
     // 드럼 1 출구 노즐 봉인 티켓
-    box(13.0, 36.8, 1.2, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(11.9, 36.8, 0.55, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(14.1, 36.8, 0.55, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
 
-    // === Drum 2: 쌍둥이 세탁기 미니 드럼 (좌: 7.2,62 / 우: 18.8,62, r: 5.6) ===
-    ...gearCross(7.2, 62.0, 4.35, -2.15, GOLD, GOLD_BLOOM, 0.2),
-    ...gearCross(18.8, 62.0, 4.35, 2.15, GOLD, GOLD_BLOOM, 0.2),
-    // 미니 드럼 배출구 정면 충돌 주얼 + 중간 믹서 바
-    bumper(13.0, 77.2, 0.85, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(10.5, 84.0, 0.45, 0.9, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(15.5, 84.0, 0.45, 0.9, LOTTO_RED, LOTTO_RED_BLOOM),
-    box(13.0, 90.0, 2.4, 0.18, {
+    // === Zone 2: 네온 티켓 캐스케이드 (y: 39 ~ 54) ===
+    // 폭발하는 보너스 티켓 아치 + 분배 스피너
+    box(10.0, 41.2, 0.72, 0.18, { life: 1, restitution: 0.35, color: MAGENTA, bloomColor: MAGENTA_BLOOM }),
+    box(13.0, 41.2, 0.72, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(16.0, 41.2, 0.72, 0.18, { life: 1, restitution: 0.35, color: MAGENTA, bloomColor: MAGENTA_BLOOM }),
+    box(13.0, 45.2, 2.35, 0.18, {
       type: 'kinematic',
-      angularVelocity: 2.3,
-      restitution: 0.4,
+      angularVelocity: -2.6,
+      restitution: 0.48,
+      color: GOLD,
+      bloomColor: GOLD_BLOOM,
+    }),
+    bumper(7.6, 48.0, 0.55, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(18.4, 48.0, 0.55, 2.2, AMETHYST, AMETHYST_BLOOM),
+
+    // === Drum 2: 쌍둥이 세탁기 미니 드럼 (좌: 7.2,63 / 우: 18.8,63, r: 5.6) ===
+    ...gearCross(7.2, 63.0, 4.35, -2.45, GOLD, GOLD_BLOOM, 0.2),
+    ...gearCross(18.8, 63.0, 4.35, 2.45, GOLD, GOLD_BLOOM, 0.2),
+    // 미니 드럼 배출구 티켓 씰
+    box(7.8, 70.0, 0.65, 0.17, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(18.2, 70.0, 0.65, 0.17, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+
+    // === Zone 3: 잭팟 슬롯 릴 챔버 (y: 75 ~ 106) ===
+    // 상단 코인 리바운드 트라이앵글
+    bumper(13.0, 77.2, 0.88, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(8.2, 81.8, 0.65, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(17.8, 81.8, 0.65, 2.2, AMETHYST, AMETHYST_BLOOM),
+    // 슬롯 릴 1층 파괴 씰 (골드/마젠타/에메랄드)
+    ...[6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0].map((tx, idx) =>
+      box(tx, 85.8, 0.72, 0.2, {
+        life: 1,
+        restitution: 0.35,
+        color: idx % 3 === 0 ? MAGENTA : idx % 3 === 1 ? GOLD : TICKET,
+        bloomColor: idx % 3 === 0 ? MAGENTA_BLOOM : idx % 3 === 1 ? GOLD_BLOOM : TICKET_BLOOM,
+      })
+    ),
+    // 트윈 카지노 코인 스피너
+    box(8.4, 90.8, 1.95, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.7,
+      restitution: 0.45,
+      color: GOLD,
+      bloomColor: GOLD_BLOOM,
+    }),
+    box(17.6, 90.8, 1.95, 0.18, {
+      type: 'kinematic',
+      angularVelocity: -2.7,
+      restitution: 0.45,
+      color: GOLD,
+      bloomColor: GOLD_BLOOM,
+    }),
+    bumper(13.0, 91.2, 0.78, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    // 슬롯 릴 2층 파괴 씰
+    ...[6.8, 8.8, 10.8, 13.0, 15.2, 17.2, 19.2].map((tx, idx) =>
+      box(tx, 96.4, 0.72, 0.2, {
+        life: 1,
+        restitution: 0.35,
+        color: idx % 2 === 0 ? TICKET : MAGENTA,
+        bloomColor: idx % 2 === 0 ? TICKET_BLOOM : MAGENTA_BLOOM,
+      })
+    ),
+    // Grand Drum 진입 스피너
+    box(13.0, 102.0, 2.25, 0.18, {
+      type: 'kinematic',
+      angularVelocity: 2.5,
+      restitution: 0.45,
       color: GOLD,
       bloomColor: GOLD_BLOOM,
     }),
     // 최종 드럼 진입구 봉인 티켓
-    box(11.0, 97.5, 0.72, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
-    box(13.0, 97.5, 0.72, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
-    box(15.0, 97.5, 0.72, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(11.1, 106.8, 0.7, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(13.0, 106.8, 0.7, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(14.9, 106.8, 0.7, 0.18, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
 
-    // === Drum 3: 최종 대박 로또 추첨통 (center: 13, 112.0, r: 10.8 — 좁은 로또 노즐 & 6날 스쿠프!) ===
-    ...turbineSix(13.0, 112.0, 9.3, -2.1, GOLD, GOLD_BLOOM, 0.22),
-    // 드럼 3 내부 5점 잭팟 바운스 볼 (노즐 직상단 중앙 + 좌우 교반!)
-    bumper(7.4, 107.0, 0.7, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(18.6, 107.0, 0.7, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(8.6, 117.2, 0.55, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(17.4, 117.2, 0.55, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(13.0, 119.8, 0.72, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    // 추첨 노즐 입구 파괴 티켓 봉인 (선두가 뚫는 동안 드럼 속 다른 구슬이 쏟아져 합류!)
-    box(11.9, 122.9, 0.52, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
-    box(13.0, 122.9, 0.52, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
-    box(14.1, 122.9, 0.52, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
+    // === Drum 3: 파이널 대박 로또 추첨통 (center: 13, 118.5, r: 10.8) ===
+    ...turbineSix(13.0, 118.5, 9.3, -2.15, GOLD, GOLD_BLOOM, 0.22),
+    // 드럼 3 내부 7점 잭팟 주얼 링 (노즐 직상단 중앙 범퍼 포함 -> 끝까지 대역전!)
+    bumper(7.4, 113.5, 0.7, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(18.6, 113.5, 0.7, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(5.8, 119.0, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(20.2, 119.0, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(8.6, 123.8, 0.55, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(17.4, 123.8, 0.55, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(13.0, 126.2, 0.74, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    // 추첨 노즐 입구 파괴 티켓 봉인
+    box(11.9, 129.4, 0.52, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(13.0, 129.4, 0.52, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(14.1, 129.4, 0.52, 0.18, { life: 1, restitution: 0.35, color: TICKET, bloomColor: TICKET_BLOOM }),
 
-    // === Finale: 추첨 노즐 & 마지막 잭팟 역전 포켓 (y: 124 ~ 140, zoomY=135) ===
-    bumper(10.3, 126.8, 0.65, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    bumper(15.7, 126.8, 0.65, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
-    box(13.0, 130.8, 2.15, 0.18, {
+    // === Zone 4: VIP 잭팟 피니시 볼 & 트윈 플리퍼 (y: 132 ~ 160, zoomY=155) ===
+    bumper(9.6, 134.8, 0.72, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(16.4, 134.8, 0.72, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    // 전폭 5칸 JACKPOT 봉인벽 (선두 압축 -> 후발주자 대역전 찬스!)
+    ...[9.0, 11.0, 13.0, 15.0, 17.0].map((tx, idx) =>
+      box(tx, 138.8, 0.76, 0.2, {
+        life: 1,
+        restitution: 0.35,
+        color: idx % 2 === 0 ? MAGENTA : GOLD,
+        bloomColor: idx % 2 === 0 ? MAGENTA_BLOOM : GOLD_BLOOM,
+      })
+    ),
+    // 상향 스윕 VIP 골든 트윈 플리퍼 (결승 직전 마지막 역전 드라마!)
+    box(9.6, 143.6, 1.95, 0.2, {
       type: 'kinematic',
-      angularVelocity: 2.5,
-      restitution: 0.5,
+      angularVelocity: -3.1,
+      restitution: 0.54,
       color: GOLD,
       bloomColor: GOLD_BLOOM,
     }),
-    box(11.9, 134.8, 0.48, 0.16, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
-    box(14.1, 134.8, 0.48, 0.16, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(16.4, 143.6, 1.95, 0.2, {
+      type: 'kinematic',
+      angularVelocity: 3.1,
+      restitution: 0.54,
+      color: GOLD,
+      bloomColor: GOLD_BLOOM,
+    }),
+    // 잭팟 리바운드 트라이앵글 + 최종 6날 골든 로또 턴스타일
+    bumper(13.0, 146.2, 0.85, 2.2, LOTTO_RED, LOTTO_RED_BLOOM),
+    bumper(9.2, 148.6, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    bumper(16.8, 148.6, 0.52, 2.2, AMETHYST, AMETHYST_BLOOM),
+    ...turbineSix(13.0, 152.2, 2.15, 2.6, GOLD, GOLD_BLOOM, 0.17),
+    box(11.9, 156.0, 0.48, 0.16, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
+    box(14.1, 156.0, 0.48, 0.16, { life: 1, restitution: 0.3, color: TICKET, bloomColor: TICKET_BLOOM }),
   ];
 
   return {
     title: 'Lotto Tumbler',
-    goalY: 140,
-    zoomY: 135,
-    adBoards: [{ x: 13.0, y: 136.8, w: 6, h: 1.4 }],
+    goalY: 160,
+    zoomY: 155,
+    adBoards: [{ x: 13.0, y: 157.2, w: 6, h: 1.4 }],
     entities,
   };
 }
